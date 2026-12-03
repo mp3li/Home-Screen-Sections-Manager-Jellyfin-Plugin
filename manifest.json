@@ -9,13 +9,13 @@
     "imageUrl": "https://raw.githubusercontent.com/mp3li/Home-Screen-Sections-Manager-Jellyfin-Plugin/main/Assets/Branding/home-screen-sections-manager-plugin-photo.png",
     "versions": [
       {
-        "version": "0.1.0.66",
-        "changelog": "Adds Crunchyroll Top 5-100 ranking by upvotes/downvotes, overall rating, or selected whole-number star categories with selected-content-only validation; makes more-than-four custom-page navigation a true four-page scroll window; lowers detail artwork further; and expands the discovery-focused documentation and Abyss compatibility details.",
+        "version": "0.1.0.67",
+        "changelog": "Requests sharper collection Primary and Thumbnail card artwork on high-density screens in Home and custom-page sections while preserving image selection, layout, quality, and lazy loading.",
         "targetAbi": "10.11.11.0",
         "framework": "net9.0",
-        "sourceUrl": "https://raw.githubusercontent.com/mp3li/Home-Screen-Sections-Manager-Jellyfin-Plugin/main/Test%20Releases/0.1.0.66-test/Jellyfin.Plugin.HomeScreenSectionsManager_0.1.0.66-test.zip",
-        "checksum": "95f23cfb4921d6e03825bf15bc2d851e",
-        "timestamp": "2026-08-28T21:49:10Z"
+        "sourceUrl": "https://raw.githubusercontent.com/mp3li/Home-Screen-Sections-Manager-Jellyfin-Plugin/main/Test%20Releases/0.1.0.67-test/Jellyfin.Plugin.HomeScreenSectionsManager_0.1.0.67-test.zip",
+        "checksum": "a84d709945928efe622401b77da704ec",
+        "timestamp": "2026-12-03T03:38:27Z"
       }
     ]
   }

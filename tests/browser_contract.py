@@ -33,7 +33,7 @@ def run() -> None:
         "Sections": [
             {"Id": "jellyfin-0-resume", "Name": "Continue Watching", "PageId": "home", "Type": "resume", "ItemIds": [], "SourceIds": [], "MaxItems": 3, "IsApplied": True, "IsVisible": True, "IsMediaBar": False, "ArtSize": "large", "ArtType": "thumb", "ArtShape": "circle", "ShowText": False, "ShowSectionName": False},
             {"Id": "manager-home-top", "Name": "Top 20 in Foreign Collection With A Deliberately Long Custom Section Name", "PageId": "home", "Type": "top-10-50", "SourceIds": ["collection|top-source"], "ItemIds": [], "DisplayTopCount": 20, "ShowRankNumbers": True, "RankNumberColorMode": "horizontal-gradient", "RankNumberColorOne": "#ff0000", "RankNumberColorTwo": "#0000ff", "RankNumberShadowColor": "#123456", "IsApplied": True, "IsVisible": True, "IsMediaBar": False},
-            {"Id": "manager-home-test", "Name": "Test Section", "PageId": "home", "Type": "manual-content", "ItemIds": ["resume-two"], "ArtSize": "extra-small", "ArtShape": "wide", "ShowSectionName": False, "IsApplied": True, "IsVisible": True, "IsMediaBar": False},
+            {"Id": "manager-home-test", "Name": "Test Section", "PageId": "home", "Type": "manual-content", "ItemIds": ["resume-two"], "ArtSize": "extra-small", "ArtShape": "wide", "ArtType": "thumb", "ShowSectionName": False, "IsApplied": True, "IsVisible": True, "IsMediaBar": False},
             {"Id": "manager-home-large", "Name": "Large Home Section", "PageId": "home", "Type": "manual-content", "ItemIds": [f"home-lazy-{index:02d}" for index in range(16)], "ItemCount": 80, "ArtSize": "extra-small", "ArtShape": "wide", "ShowSectionName": True, "IsApplied": True, "IsVisible": True, "IsMediaBar": False},
             {"Id": "manager-movies-one", "Name": "Movie Picks", "PageId": "manager-page-movies", "Type": "manual-content", "ItemIds": ["resume-one"], "IsApplied": True, "IsVisible": True, "IsMediaBar": True},
             {"Id": "manager-movies-two", "Name": "More Movies", "PageId": "manager-page-movies", "Type": "manual-content", "ItemIds": ["resume-two"], "IsApplied": True, "IsVisible": True, "IsMediaBar": True},
@@ -139,7 +139,7 @@ def run() -> None:
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(headless=True)
-        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=2)
         page.on("pageerror", lambda error: page_errors.append(str(error)))
 
         def route_handler(route):
@@ -298,6 +298,11 @@ def run() -> None:
             raise AssertionError({"errors": page_errors, "hash": page.evaluate("location.hash"), "status": page.evaluate("window.HomeScreenManagerClient && window.HomeScreenManagerClient.status()"), "body": page.locator("body").inner_html(), "requests": requests})
         page.wait_for_selector(".hssm-owned-media-bar", state="attached")
         page.wait_for_function("document.querySelector('#homeTab').classList.contains('is-active')")
+        home_thumb = page.locator("#homeTab [data-hssm-section-id='manager-home-test'] .hssm-client-card[data-id='resume-two'] .cardContent")
+        home_thumb.scroll_into_view_if_needed()
+        page.wait_for_function("node => node.style.backgroundImage.includes('/Items/resume-two/Images/Thumb')", arg=home_thumb.element_handle())
+        thumb_requests = [parse_qs(urlparse(url).query) for url in requests if urlparse(url).path.endswith("/Items/resume-two/Images/Thumb")]
+        assert any(query.get("maxWidth") == ["1280"] and query.get("maxHeight") == ["720"] and query.get("quality") == ["90"] for query in thumb_requests), thumb_requests
         page.wait_for_selector("#homeTab [data-hssm-section-id='manager-home-top'] .hssm-client-card")
         page.wait_for_selector("#homeTab [data-hssm-section-id='manager-home-test'] .hssm-client-card")
         long_section_heading = page.locator("#homeTab [data-hssm-section-id='manager-home-top'] > .sectionTitleContainer .sectionTitle")
@@ -616,6 +621,11 @@ def run() -> None:
         page.wait_for_selector(".hssm-owned-custom-page.is-active [data-hssm-section-id='manager-movies-one'] .hssm-client-card", timeout=900)
         custom_elapsed = page.evaluate("start => performance.now() - start", custom_start)
         assert custom_elapsed < 900, custom_elapsed
+        custom_primary = page.locator(".hssm-owned-custom-page.is-active [data-hssm-section-id='manager-movies-one'] .hssm-client-card[data-id='resume-one'] .cardContent")
+        custom_primary.scroll_into_view_if_needed()
+        page.wait_for_function("node => node.style.backgroundImage.includes('/Items/resume-one/Images/Primary')", arg=custom_primary.element_handle())
+        primary_requests = [parse_qs(urlparse(url).query) for url in requests if urlparse(url).path.endswith("/Items/resume-one/Images/Primary")]
+        assert any(query.get("maxWidth") == ["840"] and query.get("maxHeight") == ["1260"] and query.get("quality") == ["90"] for query in primary_requests), primary_requests
         assert page.evaluate("window.__abortedSlowRequests") >= 1
         page.evaluate("window.fetch=window.__baseFetchForLaneTest; delete window.__baseFetchForLaneTest")
         page.wait_for_selector("#indexPage > .hssm-top-row[data-hssm-top-row-id='movies-page-top-row']")

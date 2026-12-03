@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.0.67-test] - 2026-12-02
+
+- Requests section-card artwork at dimensions scaled for the browser’s pixel density, up to 3x, so collection Primary and Thumbnail images stay sharp on Home and custom pages. Preserves image selection, card sizing, quality, and lazy loading.
+
 ## [0.1.0.66-test] - 2026-08-28
 
 - Adds **Crunchyroll Top 5-100** with three deliberately simple ranking choices: the existing Upvotes / Downvotes ranking, Overall Rating, or any combination of 1-star through 5-star categories. Star categories use the whole-number portion of `crunchyrollrating`, so 4.8 counts as 4 stars, and Overall Rating or Star Rating(s) can run highest-to-lowest or lowest-to-highest.

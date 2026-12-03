@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    var CLIENT_VERSION = "0.1.0.66";
+    var CLIENT_VERSION = "0.1.0.67";
     if (window.HomeScreenManagerClient) {
         if (window.HomeScreenManagerClient.version === CLIENT_VERSION) {
             window.HomeScreenManagerClient.refresh();
@@ -1183,9 +1183,11 @@
             return !!candidate;
         });
         if (!candidate) return '';
-        var dimensions = shape === 'wide'
-            ? { maxWidth: 640, maxHeight: 360, quality: 90 }
-            : (shape === 'poster' || shape === 'book' ? { maxWidth: 420, maxHeight: 630, quality: 90 } : { maxWidth: 480, maxHeight: 480, quality: 90 });
+        // Jellyfin scales to these limits before the artwork reaches the card.
+        // Allow for high-density screens while retaining the existing 1x sizes.
+        var pixelRatio = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+        var baseSize = shape === 'wide' ? [640, 360] : (shape === 'poster' || shape === 'book' ? [420, 630] : [480, 480]);
+        var dimensions = { maxWidth: Math.ceil(baseSize[0] * pixelRatio), maxHeight: Math.ceil(baseSize[1] * pixelRatio), quality: 90 };
         return ApiClient.getUrl('Items/' + encodeURIComponent(candidate.id) + '/Images/' + candidate.type, dimensions);
     }
 
