@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="Assets/Badges/version.svg" alt="Version: 0.1.0.67" />
+  <img src="Assets/Badges/version.svg" alt="Version: 0.1.0.68" />
   <img src="Assets/Badges/status.svg" alt="Status: Active Testing" />
   <img src="Assets/Badges/target.svg" alt="Target: Jellyfin 10.11.11" />
   <img src="Assets/Badges/interface.svg" alt="Interface: Dashboard and Jellyfin Web" />
@@ -194,9 +194,9 @@ Customization saves a named Home Screen Manager block through Jellyfin’s norma
 
 ## Current Release
 
-The current catalog build is **0.1.0.67**. This active-testing release requests sharper Jellyfin card artwork on high-density screens for Home and custom-page sections, including collection Primary and Thumbnail images. It preserves each section’s image selection, card layout, quality, and lazy loading.
+The current catalog build is **0.1.0.68**. This active-testing release adds two Customization Settings colors that update the numbers in all existing Top 5-100 and Crunchyroll Top 5-100 sections, while retaining each section’s own color controls, style, and shadow. It also restores saved selections and art settings when editing an existing Home screen section.
 
-The current source passes the browser, dashboard, and performance regression contracts and builds against Jellyfin 10.11.11 with zero warnings or errors. The published manifest and release archive were downloaded and verified after publication. Installed-server results can still vary with library size, storage, proxy configuration, available upload bandwidth, and client hardware.
+The current source passes the browser, dashboard, and performance regression contracts and builds against Jellyfin 10.11.11 with zero warnings or errors. The published manifest and release archive were downloaded and verified after publication. Installed-server behavior remains to be confirmed after updating Jellyfin.
 
 ## Requirements
 

@@ -165,6 +165,15 @@
             </section>
 
             <section class="hssm-section">
+                <h2>Top 5-100 Numbers Colors</h2>
+                <p class="fieldDescription">Changing either color here updates that color in every Top 5-100 and Crunchyroll Top 5-100 section when you save. Each section keeps its own color style and other numbering settings. You can still edit its colors individually afterward.</p>
+                <div class="hssm-customization-grid">
+                    <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="hssmTopRankColorOne">First Color</label><input is="emby-input" class="hssm-color" id="hssmTopRankColorOne" type="color" value="#f5f5f7" /></div>
+                    <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="hssmTopRankColorTwo">Second Color</label><input is="emby-input" class="hssm-color" id="hssmTopRankColorTwo" type="color" value="#f5f5f7" /></div>
+                </div>
+            </section>
+
+            <section class="hssm-section">
                 <h2>Episode Count Pill Color Settings</h2>
                 <p class="fieldDescription">Select the background color used for Abyss episode-count and indicator pills. Abyss uses dark gray by default.</p>
                 <div class="inputContainer"><label class="inputLabel inputLabelUnfocused" for="hssmAbyssIndicatorColor">Episode Count Pill Color</label><input is="emby-input" class="hssm-color" id="hssmAbyssIndicatorColor" type="color" value="#373737" /></div>
@@ -1437,7 +1446,7 @@
             const userId = () => ApiClient.getCurrentUserId();
             const image = id => ApiClient.getUrl('Items/' + encodeURIComponent(id) + '/Images/Primary');
             const itemQuery = params => ApiClient.getJSON(ApiClient.getUrl('Users/' + encodeURIComponent(userId()) + '/Items', params));
-            const section = () => page.querySelector('.hssm-section-row.selected');
+            const section = () => page.querySelector('#hssmSectionList .hssm-section-row.selected');
             const kind = () => state.type;
             const automaticSectionTypes = new Set(['my-list-content','watch-again','continue-watching','continue-listening','continue-reading','continue-watching-listening','continue-reading-listening','recently-listened-songs','recently-listened-artists','recently-listened-albums']);
             const automaticTypeDefinitions = {
@@ -3223,6 +3232,8 @@
             const fontUrl = page.querySelector('#hssmAbyssFontImportUrl');
             const fontFamily = page.querySelector('#hssmAbyssFontFamily');
             const lite = page.querySelector('#hssmAbyssLiteMode');
+            const topRankColorOne = page.querySelector('#hssmTopRankColorOne');
+            const topRankColorTwo = page.querySelector('#hssmTopRankColorTwo');
             const status = page.querySelector('#hssmCustomizationStatus');
             const saveButton = page.querySelector('#hssmSaveCustomizationButton');
             const colorControls = {
@@ -3320,6 +3331,8 @@
                     fontUrl.value = valueOf(configuration, 'AbyssFontImportUrl', 'abyssFontImportUrl', '');
                     fontFamily.value = valueOf(configuration, 'AbyssFontFamily', 'abyssFontFamily', '');
                     lite.checked = !!valueOf(configuration, 'AbyssLiteMode', 'abyssLiteMode', false);
+                    topRankColorOne.value = settingValue(configuration, 'TopRankColorOne', '#f5f5f7');
+                    topRankColorTwo.value = settingValue(configuration, 'TopRankColorTwo', '#f5f5f7');
                     Object.keys(colorControls).forEach(name => {
                         colorControls[name].mode.value = settingValue(configuration, name + 'ColorMode', 'solid');
                         colorControls[name].one.value = settingValue(configuration, name + 'ColorOne', '#f5f5f7');
@@ -3349,6 +3362,8 @@
                     AbyssFontImportUrl:fontUrl.value.trim(),
                     AbyssFontFamily:fontFamily.value.trim(),
                     AbyssLiteMode:lite.checked,
+                    TopRankColorOne:topRankColorOne.value,
+                    TopRankColorTwo:topRankColorTwo.value,
                     LogoImageDataUrl:logoImageDataUrl,
                     MediaBarIntervalSeconds:Math.max(1, Math.min(300, Number(mediaBarSeconds.value) || 5)),
                     MediaBarImageType:mediaBarImageType.value,

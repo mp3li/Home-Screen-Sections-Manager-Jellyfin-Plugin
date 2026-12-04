@@ -58,6 +58,10 @@ public sealed class PluginConfiguration : BasePluginConfiguration
 
     public string MyListHeartColorTwo { get; set; } = "#f5f5f7";
 
+    public string TopRankColorOne { get; set; } = "#f5f5f7";
+
+    public string TopRankColorTwo { get; set; } = "#f5f5f7";
+
     public string LogoImageDataUrl { get; set; } = string.Empty;
 
     public int MediaBarIntervalSeconds { get; set; } = 5;
@@ -406,6 +410,10 @@ public sealed class CustomizationSettingsRequest
     public string MyListHeartColorOne { get; set; } = "#f5f5f7";
 
     public string MyListHeartColorTwo { get; set; } = "#f5f5f7";
+
+    public string? TopRankColorOne { get; set; }
+
+    public string? TopRankColorTwo { get; set; }
 
     public string LogoImageDataUrl { get; set; } = string.Empty;
 

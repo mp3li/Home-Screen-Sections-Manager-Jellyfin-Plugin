@@ -9,13 +9,13 @@
     "imageUrl": "https://raw.githubusercontent.com/mp3li/Home-Screen-Sections-Manager-Jellyfin-Plugin/main/Assets/Branding/home-screen-sections-manager-plugin-photo.png",
     "versions": [
       {
-        "version": "0.1.0.67",
-        "changelog": "Requests sharper collection Primary and Thumbnail card artwork on high-density screens in Home and custom-page sections while preserving image selection, layout, quality, and lazy loading.",
+        "version": "0.1.0.68",
+        "changelog": "Adds two Customization Settings colors that update number colors across existing Top 5-100 and Crunchyroll Top 5-100 sections while retaining individual controls. Restores saved selections and art settings when editing an existing Home screen section.",
         "targetAbi": "10.11.11.0",
         "framework": "net9.0",
-        "sourceUrl": "https://raw.githubusercontent.com/mp3li/Home-Screen-Sections-Manager-Jellyfin-Plugin/main/Test%20Releases/0.1.0.67-test/Jellyfin.Plugin.HomeScreenSectionsManager_0.1.0.67-test.zip",
-        "checksum": "a84d709945928efe622401b77da704ec",
-        "timestamp": "2026-12-03T03:38:27Z"
+        "sourceUrl": "https://raw.githubusercontent.com/mp3li/Home-Screen-Sections-Manager-Jellyfin-Plugin/main/Test%20Releases/0.1.0.68-test/Jellyfin.Plugin.HomeScreenSectionsManager_0.1.0.68-test.zip",
+        "checksum": "2fe59ac0ca03a41d88e5dcdef5083b1f",
+        "timestamp": "2026-12-04T06:22:12Z"
       }
     ]
   }

@@ -76,6 +76,20 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
         configuration.MyListHeartColorMode = NormalizeColorMode(request.MyListHeartColorMode);
         configuration.MyListHeartColorOne = NormalizeColor(request.MyListHeartColorOne, "#f5f5f7");
         configuration.MyListHeartColorTwo = NormalizeColor(request.MyListHeartColorTwo, "#f5f5f7");
+        var rankColorOne = request.TopRankColorOne is null ? configuration.TopRankColorOne : NormalizeColor(request.TopRankColorOne, configuration.TopRankColorOne);
+        var rankColorTwo = request.TopRankColorTwo is null ? configuration.TopRankColorTwo : NormalizeColor(request.TopRankColorTwo, configuration.TopRankColorTwo);
+        var rankColorOneChanged = !string.Equals(rankColorOne, configuration.TopRankColorOne, StringComparison.OrdinalIgnoreCase);
+        var rankColorTwoChanged = !string.Equals(rankColorTwo, configuration.TopRankColorTwo, StringComparison.OrdinalIgnoreCase);
+        if (rankColorOneChanged || rankColorTwoChanged)
+        {
+            foreach (var section in configuration.Sections.Where(section => IsRankedTopSectionType(section.Type)))
+            {
+                if (rankColorOneChanged) section.RankNumberColorOne = rankColorOne;
+                if (rankColorTwoChanged) section.RankNumberColorTwo = rankColorTwo;
+            }
+        }
+        configuration.TopRankColorOne = rankColorOne;
+        configuration.TopRankColorTwo = rankColorTwo;
         configuration.LogoImageDataUrl = NormalizeImageDataUrl(request.LogoImageDataUrl);
         configuration.MediaBarIntervalSeconds = Math.Clamp(request.MediaBarIntervalSeconds, 1, 300);
         configuration.MediaBarImageType = NormalizeMediaBarImageType(request.MediaBarImageType);
@@ -292,6 +306,8 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
             MyListHeartColorMode = source.MyListHeartColorMode,
             MyListHeartColorOne = source.MyListHeartColorOne,
             MyListHeartColorTwo = source.MyListHeartColorTwo,
+            TopRankColorOne = source.TopRankColorOne,
+            TopRankColorTwo = source.TopRankColorTwo,
             LogoImageDataUrl = source.LogoImageDataUrl,
             MediaBarIntervalSeconds = source.MediaBarIntervalSeconds,
             MediaBarImageType = source.MediaBarImageType,

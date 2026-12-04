@@ -42,7 +42,7 @@ def run() -> None:
                 TopRowPageIds:['home'],
                 TopRowSection:{Id:'top-row',Name:'Top Row',PageId:'home',Type:'multiple-collections-in-a-row',SourceIds:[],ItemIds:[],ContentOrder:'manual',ArtSize:'extra-small',ArtType:'automatic',ArtShape:'wide',ShowText:false,ShowSectionName:false,IsVisible:true,IsMediaBar:false,IsApplied:false}
               };
-              window.__customizationSettings = {};
+              window.__customizationSettings = {TopRankColorOne:'#f5f5f7',TopRankColorTwo:'#f5f5f7'};
               window.__displayPrefs = {CustomPrefs:{homesection0:'resume'}};
               window.__applyCalls = [];
               window.__alerts = [];
@@ -102,7 +102,15 @@ def run() -> None:
                   }
                   if(String(options.url).includes('top-row-settings')) window.__topRowSettings = Object.assign({}, window.__topRowSettings, body);
                   if(String(options.url).includes('main-settings')) window.__mainSettings = Object.assign({}, window.__mainSettings, body);
-                  if(String(options.url).includes('customization-settings')) window.__customizationSettings = Object.assign({}, window.__customizationSettings, body);
+                  if(String(options.url).includes('customization-settings')) {
+                    const firstChanged = body.TopRankColorOne !== window.__customizationSettings.TopRankColorOne;
+                    const secondChanged = body.TopRankColorTwo !== window.__customizationSettings.TopRankColorTwo;
+                    window.__customizationSettings = Object.assign({}, window.__customizationSettings, body);
+                    window.__sectionSettings.Sections.filter(section => ['top-10-50','crunchyroll-top-5-100'].includes(section.Type)).forEach(section => {
+                      if(firstChanged) section.RankNumberColorOne = body.TopRankColorOne;
+                      if(secondChanged) section.RankNumberColorTwo = body.TopRankColorTwo;
+                    });
+                  }
                   if(String(options.url).includes('System/Configuration/Branding')) window.__brandingWrites.push(body);
                   return Promise.resolve(body);
                 },
@@ -673,7 +681,8 @@ def run() -> None:
             async () => {
               const shared = ['refresh-shared-one', 'refresh-shared-two'].map((id, index) => ({
                 Id:id, Name:'Shared Library ' + (index + 1), PageId:'home', Type:'library-content',
-                SourceIds:['shared-library'], ItemIds:[], ContentOrder:'title-ascending', IsApplied:true, IsVisible:true
+                SourceIds:['shared-library'], ItemIds:[], ContentOrder:'title-ascending', IsApplied:true, IsVisible:true,
+                ArtSize:'extra-large', ArtType:index === 0 ? 'primary' : 'thumb', ArtShape:'circle'
               }));
               window.__sectionSettings.Sections.push(...shared);
               const originalGetJSON = ApiClient.getJSON;
@@ -699,6 +708,10 @@ def run() -> None:
                   parentRequests,
                   cacheHits:stats.cacheHits,
                   itemCounts:shared.map(section => window.__sectionSettings.Sections.find(candidate => candidate.Id === section.Id).ItemIds.length),
+                  artwork:shared.map(section => {
+                    const saved = window.__sectionSettings.Sections.find(candidate => candidate.Id === section.Id);
+                    return [saved.ArtSize, saved.ArtType, saved.ArtShape];
+                  }),
                   includesSaving:progress.includes('Saving refreshed section settings…')
                 };
               } finally {
@@ -711,7 +724,68 @@ def run() -> None:
         assert refresh_result["parentRequests"] == 2, refresh_result
         assert refresh_result["cacheHits"] >= 1, refresh_result
         assert refresh_result["itemCounts"] == [201, 201], refresh_result
+        assert refresh_result["artwork"] == [["extra-large", "primary", "circle"], ["extra-large", "thumb", "circle"]], refresh_result
         assert refresh_result["includesSaving"] is True
+
+        # Main Top Row is selected automatically, even while its tab is hidden.
+        # Editing a regular section must read that section's saved choices.
+        page.evaluate("""() => {
+          window.__sectionSettings.Sections.push({
+            Id:'manager-movie-genres', Name:'Movie genres', PageId:'home',
+            Type:'multiple-collections-in-a-row', SourceIds:['foreign'], ItemIds:['foreign'],
+            ArtSize:'extra-large', ArtType:'primary', ArtShape:'circle',
+            IsApplied:true, IsVisible:true, IsMediaBar:false
+          });
+          window.__sectionSettings.PageLayouts.find(layout => layout.PageId === 'home').SectionOrder.push('manager-movie-genres');
+        }""")
+        page.locator("#hssmSectionPageSelect").select_option("home")
+        page.wait_for_selector("#hssmSectionList [data-section-id='manager-movie-genres']")
+        assert page.locator("#hssmTopRowList .hssm-section-row.selected").count() == 1
+        page.locator("#hssmSectionList [data-section-id='manager-movie-genres']").click()
+        page.locator("#hssmEditSectionButton").click()
+        page.locator("#hssmFinishSectionButton").click()
+        page.wait_for_function("""() => document.querySelector('#hssmTypeSpecificSettings [data-hssm-art-size]')?.value === 'extra-large'""")
+        assert page.locator("#hssmTypeSpecificSettings [data-hssm-collection='foreign']").is_checked()
+        assert page.locator("#hssmTypeSpecificSettings [data-hssm-art-type]").input_value() == "primary"
+        assert page.locator("#hssmTypeSpecificSettings [data-hssm-art-shape]").input_value() == "circle"
+        assert page.evaluate("""() => {
+          const saved = window.__sectionSettings.Sections.find(section => section.Id === 'manager-movie-genres');
+          return saved.SourceIds.join(',') === 'foreign' && saved.ItemIds.join(',') === 'foreign'
+            && saved.ArtSize === 'extra-large' && saved.ArtType === 'primary' && saved.ArtShape === 'circle';
+        }""")
+
+        page.evaluate("""() => {
+          window.__sectionSettings.Sections.push({
+            Id:'manager-crunchyroll',Name:'Crunchyroll Top 5',PageId:'home',Type:'crunchyroll-top-5-100',
+            SourceIds:[],ItemIds:[],RankNumberColorMode:'solid',RankNumberColorOne:'#aabbcc',
+            RankNumberColorTwo:'#ddeeff',RankNumberShadowColor:'#112233',IsApplied:true,IsVisible:true
+          });
+        }""")
+        rank_before = page.evaluate("""() => structuredClone(window.__sectionSettings.Sections.filter(section => ['manager-top','manager-crunchyroll','manager-one'].includes(section.Id)))""")
+        page.locator("[data-tab='customization-settings']").click()
+        page.locator("#hssmTopRankColorOne").fill("#c0142f")
+        page.locator("#hssmTopRankColorTwo").fill("#e7ac09")
+        page.locator("#hssmSaveCustomizationButton").click()
+        page.wait_for_function("window.__customizationSettings.TopRankColorTwo === '#e7ac09'")
+        global_colors_result = page.evaluate("""() => {
+          const sections = window.__sectionSettings.Sections;
+          const top = sections.find(section => section.Id === 'manager-top');
+          const crunchyroll = sections.find(section => section.Id === 'manager-crunchyroll');
+          const regular = sections.find(section => section.Id === 'manager-one');
+          return {top,crunchyroll,regular};
+        }""")
+        assert all(global_colors_result[key]["RankNumberColorOne"] == "#c0142f" and global_colors_result[key]["RankNumberColorTwo"] == "#e7ac09" for key in ("top", "crunchyroll")), global_colors_result
+        for key, id_value in (("top", "manager-top"), ("crunchyroll", "manager-crunchyroll")):
+            before = next(section for section in rank_before if section["Id"] == id_value)
+            assert {name: value for name, value in global_colors_result[key].items() if name not in ("RankNumberColorOne", "RankNumberColorTwo")} == {name: value for name, value in before.items() if name not in ("RankNumberColorOne", "RankNumberColorTwo")}, global_colors_result
+        assert global_colors_result["regular"] == next(section for section in rank_before if section["Id"] == "manager-one"), global_colors_result
+        page.locator("[data-tab='create-sections']").click()
+        page.wait_for_selector("#hssmSectionList [data-section-id='manager-top']")
+        page.locator("#hssmSectionList [data-section-id='manager-top']").click()
+        page.locator("#hssmEditSectionButton").click()
+        page.locator("#hssmFinishSectionButton").click()
+        page.wait_for_function("""() => document.querySelector('#hssmTypeSpecificSettings [data-hssm-rank-color-one]')?.value === '#c0142f'""")
+        assert page.locator("#hssmTypeSpecificSettings [data-hssm-rank-color-two]").input_value() == "#e7ac09"
         assert not page_errors, page_errors
         browser.close()
 
