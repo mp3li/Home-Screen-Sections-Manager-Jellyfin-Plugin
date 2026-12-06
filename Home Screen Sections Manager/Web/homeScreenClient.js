@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    var CLIENT_VERSION = "0.1.0.67";
+    var CLIENT_VERSION = "0.1.0.69";
     if (window.HomeScreenManagerClient) {
         if (window.HomeScreenManagerClient.version === CLIENT_VERSION) {
             window.HomeScreenManagerClient.refresh();
@@ -1540,12 +1540,13 @@
 
     function nativePreferences() {
         var userId = currentUserId();
-        if (!userId || typeof ApiClient.getDisplayPreferences !== 'function') return Promise.resolve({});
+        var fallback = cacheRead('native-home-preferences', 24 * 60 * 60 * 1000) || latestNativePreferences || {};
+        if (!userId || typeof ApiClient.getDisplayPreferences !== 'function') return Promise.resolve(fallback);
         return ApiClient.getDisplayPreferences('usersettings', userId, 'emby').then(function (result) {
             var preferences = prop(result, 'CustomPrefs', 'customPrefs', {});
             cacheWrite('native-home-preferences', preferences);
             return preferences;
-        }, function () { return {}; });
+        }, function () { return fallback; });
     }
 
     function nativeTypes(preferences) {
@@ -4712,7 +4713,7 @@
                 ensureOwnedPages(immediateSettings);
                 var immediateHome = activeHomeContainer();
                 if (immediateHome) {
-                    var immediatePreferences = latestNativePreferences || cacheRead("native-home-preferences", 24 * 60 * 60 * 1000) || {};
+                    var immediatePreferences = cacheRead("native-home-preferences", 24 * 60 * 60 * 1000) || latestNativePreferences || {};
                     applyHybridOrder(immediateHome, immediateSettings, immediatePreferences);
                     applyRouteFeatures(immediateSettings, immediateHome.closest(".libraryPage, .page") || immediateHome, true, immediatePreferences);
                     sendMediaBarPayload(mediaBarFrameForContainer(immediateHome));

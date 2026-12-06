@@ -579,6 +579,27 @@ def run() -> None:
         assert page.locator("#homeTab > .homeSectionsContainer").count() == 1
         assert page.locator("#homeTab .section0").count() == 1
 
+        # A failed late preferences request must not replace the native-row
+        # mapping that already placed Continue Watching correctly.
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.evaluate("""() => {
+          window.__savedGetDisplayPreferences = ApiClient.getDisplayPreferences;
+          window.__failedPreferenceRequests = 0;
+          window.__failedPreferenceSettled = false;
+          ApiClient.getDisplayPreferences = () => {
+            window.__failedPreferenceRequests += 1;
+            return Promise.reject(new Error('Temporary preferences failure')).finally(() => {
+              setTimeout(() => { window.__failedPreferenceSettled = true; }, 0);
+            });
+          };
+          window.dispatchEvent(new Event('home-screen-manager-refresh'));
+        }""")
+        page.wait_for_function("window.__failedPreferenceRequests > 0")
+        page.wait_for_function("window.__failedPreferenceSettled === true")
+        assert page.locator("#homeTab .section0").evaluate("node => node.style.order") == "1"
+        page.evaluate("ApiClient.getDisplayPreferences = window.__savedGetDisplayPreferences")
+        page.set_viewport_size({"width": 1440, "height": 900})
+
         # Slow Home requests must not hold the active custom page behind the
         # same request queue. The custom page should get its own visible lane.
         slow_sections = [
