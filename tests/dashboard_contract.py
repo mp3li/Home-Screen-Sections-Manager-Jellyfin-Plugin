@@ -676,6 +676,32 @@ def run() -> None:
         page.wait_for_function("window.__sectionSettings.Sections.find(section => section.Id === 'manager-one').ItemIds.length === 40")
         page.evaluate("ApiClient.getUserViews = window.__savedGetUserViews")
 
+        # A saved Top list is hydrated in 16-item editor preview pages.  Its
+        # refresh warning must use the complete preserved ID list, not just the
+        # first visible preview batch.
+        page.evaluate(
+            """() => {
+              const top = window.__sectionSettings.Sections.find(section => section.Id === 'manager-top');
+              top.ItemIds = Array.from({length:30}, (_, index) => 'saved-top-' + String(index + 1).padStart(2, '0'));
+              top.DisplayTopCount = 30;
+              window.HSSMReloadSectionEditor();
+            }"""
+        )
+        page.locator("#hssmSectionPageSelect").select_option("home")
+        page.wait_for_selector("#hssmSectionList [data-section-id='manager-top']")
+        page.locator("#hssmSectionList [data-section-id='manager-top']").click()
+        page.locator("#hssmEditSectionButton").click()
+        page.locator("#hssmFinishSectionButton").click()
+        page.wait_for_function("window.__itemIdBatchSizes.length >= 3")
+        assert "30 selected media items" in page.locator("#hssmTypeSpecificSettings [data-hssm-content]").inner_text()
+        page.locator("#hssmTypeSpecificSettings [data-hssm-save-move]").click()
+        page.wait_for_selector("#hssmTypeSpecificSettings [data-hssm-apply-section]", state="visible")
+        applies_before_top_refresh = page.evaluate("window.__applyCalls.length")
+        page.locator("#hssmTypeSpecificSettings [data-hssm-apply-section]").click()
+        page.wait_for_function("expected => window.__applyCalls.length === expected + 1", arg=applies_before_top_refresh)
+        assert page.locator("#hssmTopCountWarningDialog").is_hidden()
+        assert page.evaluate("window.__applyCalls.at(-1).body.ItemIds === null")
+
         refresh_result = page.evaluate(
             """
             async () => {

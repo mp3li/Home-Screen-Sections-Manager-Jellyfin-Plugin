@@ -2630,9 +2630,14 @@
                     if (selectedRankShadow) state.rankNumberShadowColor = selectedRankShadow.dataset.shadowRemoved === 'true' ? '' : selectedRankShadow.value;
                     ensureTopDraft().Name = state.name;
                 }
-                if (isTopType() && !skipTopWarning && state.contentItems.length < state.displayTop) {
+                // Saved sections intentionally hydrate only the current 16-item
+                // preview page.  That page is not the selected Top list, so an
+                // appearance-only refresh must compare against the preserved
+                // saved IDs instead of the visible preview cards.
+                const topAvailableCount = state.isEditing && !state.contentSelectionDirty ? state.savedItemIds.length : state.contentItemOrder.length;
+                if (isTopType() && !skipTopWarning && topAvailableCount < state.displayTop) {
                     const action = state.isEditing ? 'Refresh Section Anyways' : 'Add Section to ' + destinationPageName() + ' Page Anyways';
-                    window.HSSMConfirmTopCountWarning(state.displayTop, state.contentItems.length, action).then(confirmed => { if (confirmed) applySection(true); });
+                    window.HSSMConfirmTopCountWarning(state.displayTop, topAvailableCount, action).then(confirmed => { if (confirmed) applySection(true); });
                     return;
                 }
                 button.disabled = true;
