@@ -461,6 +461,10 @@
                     if (!serverId && window.top.ApiClient && typeof window.top.ApiClient.serverId === 'function') serverId = String(window.top.ApiClient.serverId() || '');
                 } catch (_) { /* Playback still works on the active server without an explicit ID. */ }
                 try {
+                    if (window.top.HomeScreenManagerClient && typeof window.top.HomeScreenManagerClient.playItem === 'function') {
+                        await window.top.HomeScreenManagerClient.playItem(item);
+                        return;
+                    }
                     if (window.top.PlaybackManager && typeof window.top.PlaybackManager.play === 'function') {
                         await window.top.PlaybackManager.play({ items: [item], startPositionTicks, serverId });
                         return;

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 from pathlib import Path
+import os
 
 from playwright.sync_api import sync_playwright
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("HSSM_TEST_SOURCE_ROOT", str(Path(__file__).resolve().parents[1])))
 DASHBOARD = ROOT / "Home Screen Sections Manager" / "Configuration" / "configPage.html"
 
 
@@ -127,6 +128,10 @@ def run() -> None:
         )
         page.set_content(DASHBOARD.read_text())
         page.wait_for_selector("#hssmPageList [data-page-id='home']", state="attached")
+        if os.environ.get("HSSM_VISUAL_OUTPUT"):
+            output = Path(os.environ["HSSM_VISUAL_OUTPUT"])
+            output.mkdir(parents=True, exist_ok=True)
+            page.locator('#homeScreenSectionsManagerPage .hssm-tabs-primary').screenshot(path=str(output / 'dashboard-tabs.png'), animations='disabled')
         page.wait_for_selector("#hssmSectionPageSelect option[value='manager-page-movies']", state="attached")
         page.evaluate("window.__displayPrefs={CustomPrefs:{homesection0:'resumeaudio',homesection1:'resume'}}; window.HSSMReloadSectionEditor()")
         page.wait_for_selector("#hssmSectionList [data-section-id='jellyfin-0-resumeaudio']", state="attached")

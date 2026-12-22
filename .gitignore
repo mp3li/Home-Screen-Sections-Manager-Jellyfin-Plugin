@@ -17,6 +17,8 @@ Jellyfin Plugin Base/
 !Test Releases/**/*.zip
 
 # Test and diagnostic output
+__pycache__/
+*.pyc
 [Tt]est[Rr]esults/
 [Cc]overage/
 *.coverage

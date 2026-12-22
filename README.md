@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
-  <img src="Assets/Badges/version.svg" alt="Version: 0.1.0.69" />
+  <img src="Assets/Badges/version.svg" alt="Version: 0.1.0.70" />
   <img src="Assets/Badges/status.svg" alt="Status: Active Testing" />
-  <img src="Assets/Badges/target.svg" alt="Target: Jellyfin 10.11.11" />
+  <img src="Assets/Badges/target.svg" alt="Target: Jellyfin 12.4" />
   <img src="Assets/Badges/interface.svg" alt="Interface: Dashboard and Jellyfin Web" />
   <img src="Assets/Badges/sections.svg" alt="Sections: Native and Custom" />
   <img src="Assets/Badges/pages.svg" alt="Pages: Home My List and Custom" />
@@ -194,17 +194,19 @@ Customization saves a named Home Screen Manager block through Jellyfin’s norma
 
 ## Current Release
 
-The current catalog build is **0.1.0.69**. This active-testing release keeps the last known Jellyfin Home section mapping when a preferences request fails and uses cached preferences during an early refresh. It prevents native Home rows from moving to the end in the reproduced failure case. No saved section order or media-bar settings are changed.
+The current catalog build is **0.1.0.70**, targeting **Jellyfin 12.4 / .NET 10** and its **Modern interface**. This compatibility update keeps the existing feature set, saved settings, plugin identity, original plugin renderers, and companion-plugin routes. It adapts Home and custom-page tabs, logos, breadcrumbs, Top Rows, marquee messages, library infinite scrolling, customization, and media-bar playback to the new Web client.
 
-The current source passes the browser, dashboard, and performance regression contracts and builds against Jellyfin 10.11.11 with zero warnings or errors. The published manifest and release archive were downloaded and verified after publication. Installed-server behavior remains to be confirmed after updating Jellyfin.
+The original regular-row, ranked-row, and dashboard-tab captures match byte for byte. An isolated Jellyfin 12.4 server passed **100 combined API/browser checks**, including actual playback and checks repeated after restart, using **Collection Manager 0.1.0.83** and **Media Tagging Manager 1.0.0.6**. Neither companion required changes. Existing browser, dashboard, persistence, and performance regressions also passed. See the [12.4 compatibility audit](Documentation/JELLYFIN_12.4_COMPATIBILITY_AUDIT.md) for the tested scope and limits; testing used synthetic media and did not migrate a production database.
+
+Use the normal dashboard **Update** flow on Jellyfin 12.4. The same catalog retains **0.1.0.69 for Jellyfin 10.11.11**; 0.1.0.70 is a new-server build and must not be installed on the older server. No switch to the Legacy interface is required.
 
 ## Requirements
 
-- Jellyfin Server **10.11.11**
+- Jellyfin Server and Web **12.4** with the **Modern interface** for 0.1.0.70; **10.11.11** for the retained 0.1.0.69 build
 - Administrator access
-- [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector)
-- [File Transformation 2.5.11.0](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation) — recommended for JavaScript Injector’s non-destructive Jellyfin 10.11.11 injection path
-- [Abyss Theme](https://github.com/AumGupta/abyss-jellyfin) — the visual base this plugin is specifically designed to extend and remain compatible with
+- [JavaScript Injector](https://github.com/n00bcodr/Jellyfin-JavaScript-Injector) — 4.2.0.0 tested with the 12.4 build
+- [File Transformation](https://github.com/IAmParadox27/jellyfin-plugin-file-transformation) — recommended for JavaScript Injector’s non-destructive injection path; 3.0.3.0 tested with the 12.4 build; use a version compatible with your server
+- [Abyss Theme](https://github.com/AumGupta/abyss-jellyfin) — the visual base this plugin is specifically designed to extend; 1.2.3 tested with the 12.4 build
 - (Optional but recommended) [Media Tagging Manager](https://github.com/mp3li/Media-Tagging-Manager-Jellyfin-Plugin) — builds a detailed metadata foundation for deeper automatic discovery
 - (Optional but recommended) [Collection Manager](https://github.com/mp3li/Collection-Manager-Jellyfin-Plugin) — builds and maintains native collections, supplies metadata-tag catalogs, and provides exact logo assignments for **Display Logos Only**
 - A current browser supported by Jellyfin Web
@@ -223,9 +225,11 @@ Home Screen Manager requires neither an external API key nor either companion pl
 3. Refresh the catalog and open **Home Screen Manager**.
 4. Select **Install** or **Update** for the newest compatible version.
 5. Install and configure [Abyss](https://github.com/AumGupta/abyss-jellyfin), including its Spotlight files, by following the upstream Abyss installation guide.
-6. Ensure JavaScript Injector is installed and enabled. File Transformation 2.5.11.0 is recommended for its Jellyfin 10.11.11 injection path.
+6. Ensure a JavaScript Injector build compatible with your Jellyfin server is installed and enabled. A compatible File Transformation build is recommended for its non-destructive injection path.
 7. Restart Jellyfin when prompted.
 8. Open **Dashboard → Home Screen Manager** from the Dashboard sidebar.
+
+If this repository is already added, refresh the catalog and update the existing plugin; there is no second repository to add. After restarting, hard-refresh the Jellyfin Web browser so it loads the updated client.
 
 Future versions use the same plugin GUID and repository entry, so normal releases appear as an **Update** on the existing plugin instead of as another plugin.
 
@@ -679,9 +683,8 @@ After saving, open **Create and Manage Home Screen Sections**, select the page i
 
 ## Compatibility and Limits
 
-- Target server and Web client: **Jellyfin 10.11.11**.
-- Target ABI: **10.11.11.0**.
-- Runtime framework: **net9.0**.
+- Current catalog/source target server and Web client: **Jellyfin 12.4**; ABI **12.4.0.0**; runtime **net10.0**. Building requires the .NET 10 SDK.
+- Retained 0.1.0.69 target: **Jellyfin 10.11.11**, ABI **10.11.11.0**, runtime **net9.0**. Keep that build for 10.11.11 servers.
 - The dashboard and write endpoints require an elevated Jellyfin administrator.
 - Server/plugin APIs are official target-version contracts. Custom rows, pages, Top Rows, Media Bars, and other browser presentation features are tested, version-pinned Jellyfin Web integrations; Jellyfin doesn’t provide one official custom-home-row plugin API.
 - The browser loader is additive and doesn’t overwrite Jellyfin Web files.
@@ -701,6 +704,7 @@ Home Screen Manager remains usable without either companion for its native, manu
 ## Documentation
 
 - [Changelog](Documentation/CHANGELOG.md)
+- [Jellyfin 12.4 compatibility audit](Documentation/JELLYFIN_12.4_COMPATIBILITY_AUDIT.md)
 
 ## License
 

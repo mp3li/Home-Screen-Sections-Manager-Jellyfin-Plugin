@@ -1,7 +1,7 @@
 (function () {
     'use strict';
 
-    var CLIENT_VERSION = "0.1.0.69";
+    var CLIENT_VERSION = "0.1.0.70";
     if (window.HomeScreenManagerClient) {
         if (window.HomeScreenManagerClient.version === CLIENT_VERSION) {
             window.HomeScreenManagerClient.refresh();
@@ -18,6 +18,9 @@
     }
 
     var SECTION_PAGE_SIZE = 16;
+    var modernHomeTabs = null;
+    var modernHomeTabsParent = null;
+    var modernHomeTabsNext = null;
     var homeRetryTimer = null;
     var lastContainer = null;
     var lastSignature = '';
@@ -38,6 +41,11 @@
     var breadcrumbsWorkKey = '';
     var infiniteLoading = false;
     var infiniteLibraryKey = '';
+    var modernInfiniteContainer = null;
+    var modernInfiniteObserver = null;
+    var modernInfinitePoll = null;
+    var modernInfiniteReadyObserver = null;
+    var modernInfiniteReadyPage = null;
     var myListRenderKey = '';
     var myListRevision = 0;
     var searchTimer = null;
@@ -192,6 +200,48 @@
     function isHomeRoute() {
         var hash = String(window.location.hash || '').toLowerCase();
         return !hash || /^#\/home(?:\.html)?(?:[/?]|$)/.test(hash);
+    }
+
+    function modernAppBar() {
+        if (!document.querySelector('main.MuiBox-root')) return null;
+        return Array.from(document.querySelectorAll('header.MuiAppBar-root')).find(function (header) {
+            return header.getBoundingClientRect().height > 0;
+        }) || null;
+    }
+
+    function visibleHeader() {
+        return modernAppBar() || document.querySelector('.skinHeader');
+    }
+
+    function headerContent() {
+        var modern = modernAppBar();
+        return modern ? modern.querySelector('.MuiToolbar-root') : document.querySelector('.skinHeader .headerLeft, .headerLeft');
+    }
+
+    function syncModernHomeTabs() {
+        var modern = modernAppBar();
+        var home = isHomeRoute() && !isDashboardScreen() && !isPlaybackScreen();
+        if (!modern || !home) {
+            if (modernHomeTabs) {
+                var parent = modernHomeTabsParent && modernHomeTabsParent.isConnected ? modernHomeTabsParent : document.querySelector('.skinHeader');
+                if (parent && modernHomeTabs.parentNode !== parent) parent.insertBefore(modernHomeTabs, modernHomeTabsNext && modernHomeTabsNext.parentNode === parent ? modernHomeTabsNext : null);
+                modernHomeTabs.classList.remove('hssm-modern-home-tabs');
+            }
+            return;
+        }
+        if (!modernHomeTabs) {
+            var tabs = document.querySelector('.skinHeader .headerTabs');
+            // Wait until Jellyfin's Home controller has initialized its cached
+            // tab container. Retain that same node and all native listeners.
+            if (!tabs || !tabs.querySelector('[is="emby-tabs"]')) return;
+            modernHomeTabs = tabs;
+            modernHomeTabsParent = tabs.parentNode;
+            modernHomeTabsNext = tabs.nextSibling;
+        }
+        modernHomeTabs.classList.add('hssm-modern-home-tabs');
+        if (modernHomeTabs.parentNode !== modern) modern.appendChild(modernHomeTabs);
+        // Jellyfin's OffsetAppBar measures its own children and supplies the
+        // matching content spacer. No native hidden wrapper is made visible.
     }
 
     function visibleIndexPage() {
@@ -1903,10 +1953,11 @@
     }
 
     function activePage() {
-        var pages = Array.from(document.querySelectorAll('.libraryPage:not(.hide), .page:not(.hide)'));
+        var pages = Array.from(document.querySelectorAll('.libraryPage:not(.hide), .page:not(.hide)')).filter(function (page) { return page.getClientRects().length > 0; });
         return pages.find(function (page) { return page.id === 'indexPage' && isHomeRoute(); })
             || pages.find(function (page) { return !page.classList.contains('dashboardPage') && !page.closest('.dashboardPage'); })
             || pages[0]
+            || document.querySelector('main.MuiBox-root > .skinBody:not(.mainAnimatedPages)')
             || null;
     }
 
@@ -1940,9 +1991,14 @@
 
     function applyLogo(settings) {
         var dataUrl = String(setting(settings, 'LogoImageDataUrl', '') || '');
-        var header = document.querySelector('.skinHeader .headerLeft, .headerLeft');
-        var homeButton = document.querySelector('.skinHeader .headerHomeButton, .headerHomeButton');
+        var header = headerContent();
+        var modern = modernAppBar();
+        var homeButton = modern ? Array.from(modern.querySelectorAll('.MuiToolbar-root a.MuiButton-root')).find(function (link) {
+            var url = new URL(link.href, window.location.href);
+            return url.origin === window.location.origin && (url.hash === '#/' || url.hash === '#/home');
+        }) : document.querySelector('.skinHeader .headerHomeButton, .headerHomeButton');
         var logoLink = document.querySelector('.hssm-header-logo-link');
+        if (logoLink) logoLink.classList.remove('hssm-native-home-hidden');
         var shouldShow = !!dataUrl && !!header && !isPlaybackScreen();
 
         if (!shouldShow) {
@@ -3167,10 +3223,18 @@
     }
 
     function applyCollections(settings) {
-        if (!setting(settings, 'EnableCollectionsOnDetailPage', false)) { Array.from(document.querySelectorAll('.hssm-detail-collections')).forEach(function (node) { node.remove(); }); return; }
+        if (!setting(settings, 'EnableCollectionsOnDetailPage', false)) {
+            Array.from(document.querySelectorAll('.hssm-detail-collections')).forEach(function (node) { node.remove(); });
+            Array.from(document.querySelectorAll('.hssm-native-collections-hidden')).forEach(function (node) { node.classList.remove('hssm-native-collections-hidden'); });
+            return;
+        }
         var id = currentItemId(); if (!id || window.location.hash.indexOf('/details') < 0) return;
         var page = activePage(); if (!page || page.querySelector('.hssm-detail-collections') || collectionsWorkKey === id) return;
-        var content = page.querySelector('.detailPageContent'); if (!content) return;
+        var nativeCollections = page.querySelector('#collectionsCollapsible');
+        // Preserve the existing plugin renderer and its exact card styling.
+        // Restore the native row whenever this optional enhancement is off.
+        if (nativeCollections) nativeCollections.classList.add('hssm-native-collections-hidden');
+        var content = page.querySelector('.detailPageContent, .detailPageSecondaryContainer'); if (!content) return;
         collectionsWorkKey = id;
         getJson('HomeScreenSectionsManager/items/' + encodeURIComponent(id) + '/collections').then(function (result) {
             return queryIds(prop(result, 'ItemIds', 'itemIds', []).map(String).filter(Boolean));
@@ -3353,7 +3417,7 @@
         if (existing && existing.dataset.hssmItemId === id) return;
         if (breadcrumbsWorkKey === id) return;
         breadcrumbsWorkKey = id;
-        var target = document.querySelector('.skinHeader .headerLeft, .headerLeft');
+        var target = headerContent();
         if (!target) { breadcrumbsWorkKey = ''; return; }
         Promise.all([
             ApiClient.getItem(currentUserId(), id),
@@ -3396,7 +3460,8 @@
                 nav.appendChild(element);
             });
             wrapper.appendChild(nav);
-            target.appendChild(wrapper);
+            var modernControls = modernAppBar() && target.querySelector(':scope > .MuiBox-root');
+            target.insertBefore(wrapper, modernControls || null);
         }).catch(function (error) {
             console.warn('[Home Screen Manager] Could not build Jellyfin breadcrumbs.', error);
         }).finally(function () {
@@ -3406,13 +3471,158 @@
 
     function applyInfiniteScroll(settings) {
         var ids = setting(settings, 'InfiniteScrollLibraryIds', []).map(resolvedLibraryId);
-        infiniteLibraryKey = ids.indexOf(currentTopParentId()) >= 0 ? currentTopParentId() : '';
+        var nextKey = ids.indexOf(currentTopParentId()) >= 0 ? currentTopParentId() : '';
+        if (infiniteLibraryKey !== nextKey) clearModernInfinitePages();
+        infiniteLibraryKey = nextKey;
         document.body.classList.toggle('hssm-infinite-scroll-active', !!infiniteLibraryKey);
+        if (infiniteLibraryKey && modernAppBar()) watchModernInfinitePage(activePage());
+    }
+
+    function watchModernInfinitePage(page) {
+        if (!page || modernInfiniteReadyPage === page || typeof ResizeObserver !== 'function') return;
+        if (modernInfiniteReadyObserver) modernInfiniteReadyObserver.disconnect();
+        modernInfiniteReadyPage = page;
+        modernInfiniteReadyObserver = new ResizeObserver(function () { window.requestAnimationFrame(tryInfiniteScroll); });
+        modernInfiniteReadyObserver.observe(page);
+    }
+
+    function clearModernInfinitePages() {
+        if (modernInfiniteObserver) modernInfiniteObserver.disconnect();
+        modernInfiniteObserver = null;
+        modernInfiniteContainer = null;
+        if (modernInfiniteReadyObserver) modernInfiniteReadyObserver.disconnect();
+        modernInfiniteReadyObserver = null;
+        modernInfiniteReadyPage = null;
+        window.clearInterval(modernInfinitePoll);
+        modernInfinitePoll = null;
+        infiniteLoading = false;
+        Array.from(document.querySelectorAll('.hssm-infinite-previous-pages')).forEach(function (node) { node.remove(); });
+    }
+
+    function observeModernInfiniteContainer(container, page) {
+        if (modernInfiniteObserver) modernInfiniteObserver.disconnect();
+        modernInfiniteContainer = container;
+        function itemSignature() { return Array.from(container.querySelectorAll(':scope > [data-id]')).map(function (node) { return node.getAttribute('data-id'); }).join('|'); }
+        var previousSignature = itemSignature();
+        modernInfiniteObserver = new MutationObserver(function () {
+            var currentSignature = itemSignature();
+            if (!infiniteLoading && (!container.isConnected || currentSignature !== previousSignature)) Array.from(page.querySelectorAll('.hssm-infinite-previous-pages')).forEach(function (node) { node.remove(); });
+            previousSignature = currentSignature;
+        });
+        modernInfiniteObserver.observe(container, { childList:true });
+        // A native filter can replace the container with an empty/short page,
+        // leaving no enabled Next button to trigger the next scrolling pass.
+        modernInfiniteObserver.observe(container.parentNode, { childList:true });
+    }
+
+    function bindModernCopiedControls(copy) {
+        // React's Favorite/Played handlers do not survive cloneNode. Delegate
+        // those two controls to Jellyfin's registered equivalents while keeping
+        // the original visible button, SVG, styling and localized title.
+        Array.from(copy.querySelectorAll('button[data-action="none"]')).forEach(function (button) {
+            var path = button.querySelector('svg path');
+            var shape = path && path.getAttribute('d');
+            var favorite = shape === 'm12 21.35-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54z';
+            var played = shape === 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z';
+            if (!favorite && !played) return;
+            button.addEventListener('click', function (event) {
+                event.preventDefault(); event.stopPropagation();
+                if (button.disabled) return;
+                button.disabled = true;
+                ApiClient.getItem(currentUserId(), copy.getAttribute('data-id')).then(function (item) {
+                    var native = document.createElement('button', favorite ? 'emby-ratingbutton' : 'emby-playstatebutton');
+                    native.hidden = true;
+                    document.body.appendChild(native);
+                    native.setItem(item);
+                    var observer = new MutationObserver(function () {
+                        var active = native.getAttribute(favorite ? 'data-isfavorite' : 'data-played') === 'true';
+                        var svg = button.querySelector('svg');
+                        svg.classList.toggle('MuiSvgIcon-colorError', active);
+                        svg.style.color = active ? 'var(--jf-palette-error-main, #f44336)' : 'inherit';
+                        button.title = native.title;
+                        button.disabled = false;
+                    });
+                    observer.observe(native, { attributes:true });
+                    native.click();
+                    window.setTimeout(function () { observer.disconnect(); native.remove(); button.disabled = false; }, 5000);
+                }).catch(function (error) {
+                    button.disabled = false;
+                    console.warn('[Home Screen Manager] Could not update the copied Jellyfin control.', error);
+                });
+            });
+        });
+    }
+
+    function tryModernInfiniteScroll(page) {
+        var header = modernAppBar();
+        // MUI omits data-testid in production. The second selector pins the
+        // native Next icon shipped by Jellyfin Web 12.4, independent of locale.
+        var icon = header && header.querySelector('button:not(:disabled) svg[data-testid="NavigateNextIcon"], button:not(:disabled) svg path[d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"]');
+        var next = icon && icon.closest('button');
+        var container = page.querySelector('.itemsContainer.vertical-wrap:not(.hssm-infinite-previous-pages), .itemsContainer.vertical-list:not(.hssm-infinite-previous-pages)');
+        if (!next || !container || !container.querySelector('[data-id]')) return;
+        if (modernInfiniteContainer !== container) {
+            clearModernInfinitePages();
+            watchModernInfinitePage(page);
+            // React retains ownership of its current page. Older pages live in
+            // a separate plugin-owned container, cleared on a native refresh,
+            // sort/filter change, or replacement of the current container.
+            observeModernInfiniteContainer(container, page);
+        }
+        var key = infiniteLibraryKey;
+        var hash = window.location.hash;
+        var scrollY = window.scrollY;
+        var previous = Array.from(container.querySelectorAll(':scope > .card[data-id], :scope > .listItem[data-id]')).map(function (node) {
+            var copy = node.cloneNode(true);
+            // Clones do not retain event listeners. Recreate plugin controls
+            // after mounting instead of keeping inert copies of their buttons.
+            Array.from(copy.querySelectorAll('.hssm-my-list-button')).forEach(function (button) { button.remove(); });
+            bindModernCopiedControls(copy);
+            return copy;
+        });
+        if (!previous.length) return;
+        var firstId = container.querySelector('[data-id]').getAttribute('data-id');
+        infiniteLoading = true;
+        next.click(); // Native paging preserves the current sort, filters and view.
+        var attempts = 0;
+        modernInfinitePoll = window.setInterval(function () {
+            if (!page.isConnected || key !== infiniteLibraryKey || hash !== window.location.hash || attempts++ > 80) {
+                clearModernInfinitePages();
+                return;
+            }
+            // React can unmount the old ItemsContainer while the next page is
+            // pending. Resolve its replacement without dropping the snapshot.
+            var current = page.querySelector('.itemsContainer.vertical-wrap:not(.hssm-infinite-previous-pages), .itemsContainer.vertical-list:not(.hssm-infinite-previous-pages)');
+            if (!current) return;
+            if (container !== current) { container = current; observeModernInfiniteContainer(container, page); }
+            var first = container.querySelector('[data-id]');
+            if (!first || first.getAttribute('data-id') === firstId) return;
+            window.clearInterval(modernInfinitePoll);
+            modernInfinitePoll = null;
+            var older = container.parentNode.querySelector(':scope > .hssm-infinite-previous-pages');
+            if (!older) {
+                older = document.createElement('div');
+                older.setAttribute('is', 'emby-itemscontainer');
+                older.className = 'itemsContainer hssm-infinite-previous-pages padded-left padded-right ' + (container.classList.contains('vertical-list') ? 'vertical-list' : 'vertical-wrap');
+                container.parentNode.insertBefore(older, container);
+                if (window.CustomElements && typeof window.CustomElements.upgradeSubtree === 'function') window.CustomElements.upgradeSubtree(older);
+            }
+            var seen = new Set(Array.from(older.querySelectorAll('[data-id]')).map(function (node) { return node.getAttribute('data-id'); }));
+            previous.forEach(function (node) {
+                var id = node.getAttribute('data-id');
+                if (!seen.has(id)) { seen.add(id); older.appendChild(node); }
+            });
+            if (window.CustomElements && typeof window.CustomElements.upgradeSubtree === 'function') window.CustomElements.upgradeSubtree(older);
+            applyMyList(settingsCache || {}, page);
+            window.scrollTo(0, scrollY);
+            infiniteLoading = false;
+        }, 100);
     }
 
     function tryInfiniteScroll() {
         if (!infiniteLibraryKey || infiniteLoading || window.innerHeight + window.scrollY < document.documentElement.scrollHeight - 900) return;
         var page = activePage(); if (!page) return;
+        if (modernAppBar()) { tryModernInfiniteScroll(page); return; }
         var next = page.querySelector('.btnNextPage:not([disabled])');
         var container = page.querySelector('.tabContent.is-active .itemsContainer, .itemsContainer');
         if (!next || !container || !container.children.length) return;
@@ -3949,7 +4159,18 @@
                 node.classList.contains('hssm-top-row-row-spacer')
             );
         });
-        nodes.forEach(function (node) { node.style.removeProperty('margin-top'); });
+        nodes.forEach(function (node) { node.style.removeProperty('margin-top'); node.style.removeProperty('margin-bottom'); });
+        var modern = modernAppBar();
+        if (nodes.length && modern) {
+            // Modern's native AppBar has a measured spacer before <main>.
+            // Lift only the plugin chrome above it and retain the same space
+            // after the chrome, preserving the original row -> header order.
+            var headerHeight = modern.getBoundingClientRect().height;
+            var pageInset = Math.max(0, parseFloat(getComputedStyle(flowHost).paddingTop) || 0);
+            nodes[0].style.marginTop = (-(headerHeight + pageInset)).toFixed(2) + 'px';
+            nodes[nodes.length - 1].style.marginBottom = headerHeight.toFixed(2) + 'px';
+            return;
+        }
         if (!nodes.length || flowHost.id === 'indexPage' || flowHost.classList.contains('itemDetailPage')) return;
         // Jellyfin's ordinary library/list pages already include a large top
         // padding for their native header. The plugin chrome is intentionally
@@ -3969,7 +4190,7 @@
             // vertical slot and appear between the row and message. Jellyfin
             // detail pages already settle their own content beneath the
             // shifted header and intentionally keep their native layout.
-            if (!flowHost.classList.contains('itemDetailPage')) {
+            if (modernAppBar() || !flowHost.classList.contains('itemDetailPage')) {
                 var spacer = document.createElement('div');
                 spacer.className = 'hssm-top-row-' + kind + '-spacer';
                 spacer.setAttribute('aria-hidden', 'true');
@@ -4052,7 +4273,7 @@
     }
 
     function syncTopChromeHeaderOffset() {
-        var header = document.querySelector('.skinHeader');
+        var header = visibleHeader();
         if (!header) return;
         syncTopChromeFlowHosts();
         var activeHost = topChromeHost(true);
@@ -4065,7 +4286,7 @@
         if (message && message.isConnected) {
             var messageBox = message.getBoundingClientRect();
             if (message.classList.contains('hssm-top-row-message-persistent')) {
-                message.style.top = '0px';
+                message.style.top = persistentOffset.toFixed(2) + 'px';
                 persistentOffset += messageBox.height;
                 persistentHeight += messageBox.height;
             } else flowOffset = Math.max(flowOffset, Math.max(0, messageBox.bottom));
@@ -4453,7 +4674,7 @@
         var sourceIds = itemIds.concat((prop(section, 'SourceIds', 'sourceIds', []) || []).map(String).filter(function (id) { return id && itemIds.indexOf(id) < 0; }));
         var logoCollectionIds = new Set((setting(settings, 'TopRowLogoCollectionIds', []) || []).map(normalizedTopRowItemId));
         var visible = enabled && !isPlaybackScreen() && !isDashboardScreen() && section && sourceIds.length;
-        var header = document.querySelector('.skinHeader');
+        var header = visibleHeader();
         var topRowHost = topChromeHost(alwaysShow);
         if (!visible || !header) {
             removeTopRow();
@@ -4703,6 +4924,8 @@
 
     function routeRefresh(force) {
         installViewShowHook();
+        syncModernHomeTabs();
+        if (isHomeRoute() || isDashboardScreen() || isPlaybackScreen()) clearModernInfinitePages();
         bindHomeTabs();
         var featureScope = currentFeatureScope();
         var featureRoute = String(window.location.hash || "#/home");
@@ -4753,6 +4976,7 @@
         liveUserViews(false);
         getClientSettings(!!force).then(function (settings) {
             if (generation !== routeGeneration || isDashboardScreen() || isPlaybackScreen()) return;
+            syncModernHomeTabs();
             applyLogo(settings);
             ensureOwnedPages(settings);
             renderTopRowMessage(settings);
@@ -4762,6 +4986,7 @@
             var attempts = 0;
             function enterView() {
                 if (generation !== routeGeneration || isDashboardScreen() || isPlaybackScreen()) return;
+                syncModernHomeTabs();
                 var customPage = activeCustomPagePanel();
                 if (customPage) {
                     renderActiveManagedPage(settings);
@@ -4829,7 +5054,32 @@
         routeEventTimer = window.setTimeout(function () { routeRefresh(!!force); }, force ? 0 : 60);
     }
 
-    window.addEventListener('hashchange', function () { queueRouteRefresh(false); });
+    function playNativeItem(item) {
+        if (!item || !prop(item, 'Id', 'id', '') || !currentUserId()) throw new Error('A signed-in Jellyfin item is required for playback.');
+        // The Modern client does not export its playback-manager module.
+        // Use its registered item-action control, just like the existing card
+        // Play buttons, without session commands or clicking another page.
+        var host = document.createElement('div', 'emby-itemscontainer');
+        host.setAttribute('is', 'emby-itemscontainer');
+        host.className = 'itemsContainer hssm-native-playback';
+        host.hidden = true;
+        host.innerHTML = card(item, { ArtSize:'medium', ArtType:'automatic', ArtShape:'poster', ShowText:false });
+        document.body.appendChild(host);
+        if (window.CustomElements && typeof window.CustomElements.upgradeSubtree === 'function') window.CustomElements.upgradeSubtree(host);
+        var play = host.querySelector('[data-action="resume"]');
+        if (!play) { host.remove(); throw new Error('Jellyfin playback control is unavailable.'); }
+        return new Promise(function (resolve) {
+            // The v0 custom-element shim attaches its native click handler
+            // after connection; match Jellyfin's own next-turn upgrade delay.
+            window.setTimeout(function () {
+                play.click();
+                window.setTimeout(function () { host.remove(); }, 1000);
+                resolve(true);
+            }, 0);
+        });
+    }
+
+    window.addEventListener('hashchange', function () { syncModernHomeTabs(); queueRouteRefresh(false); });
     document.addEventListener('click', handleNativeMultiSelectOutsideClick, true);
     document.addEventListener('click', function (event) {
         var myListTitle = event.target.closest('.hssm-section-title-link[data-hssm-open-my-list="true"]');
@@ -4860,6 +5110,7 @@
     window.addEventListener('scroll', tryInfiniteScroll, { passive: true });
     window.HomeScreenManagerClient = {
         version: CLIENT_VERSION,
+        playItem: playNativeItem,
         refresh: function () { routeRefresh(!settingsCache && !cacheRead('client-settings', 24 * 60 * 60 * 1000)); },
         invalidate: function () {
             settingsCache = null;

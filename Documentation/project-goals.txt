@@ -3,25 +3,31 @@ HOME SCREEN MANAGER — CURRENT RELEASE GOALS
 
 Purpose
 -------
-Home Screen Manager is the third Jellyfin 10.11.11 plugin in the
+Home Screen Manager is the third Jellyfin 12.4 plugin in the
 Media Tagging Manager -> Collection Manager -> Home Screen Manager
 workflow. It designs home sections that can display tagged media, collections,
 libraries, or explicitly selected items while retaining Jellyfin's own rows.
 
 Current scope
 -------------
-The plugin currently provides five Dashboard tabs:
+The plugin currently provides six Dashboard tabs:
 
 1. Main Settings
 2. Customization Settings
-3. Create and Manage Top Rows
-4. Create and Manage Home Screen Sections
-5. Create and Manage Home Screen Pages
+3. Marquee Message Settings
+4. Create and Manage Top Rows
+5. Create and Manage Home Screen Sections
+6. Create and Manage Home Screen Pages
 
 The plugin now renders its own rows and pages in Jellyfin Web, integrates Top
 Rows and Media Bars, provides per-user My List and automatic sections, and
 preserves Jellyfin's native rows in the hybrid layout. The detailed current
-surface is maintained in README.md and JELLYFIN_10.11.11_COMPATIBILITY_AUDIT.md.
+surface is maintained in README.md and JELLYFIN_12.4_COMPATIBILITY_AUDIT.md.
+
+The current update preserves the original plugin appearance and full feature
+set on Jellyfin 12's Modern interface. It must not rely on switching a user to
+the Legacy interface, silently remove controls, or substitute differently
+styled native widgets for the existing plugin renderers.
 
 Project phase history
 ---------------------
@@ -39,17 +45,16 @@ becoming image or backdrop banners.
 
 Implementation boundary
 -----------------------
-Before a feature is added, its Jellyfin 10.11.11 server API, plugin API, or
+Before a feature is added, its Jellyfin 12.4 server API, plugin API, or
 version-pinned Jellyfin Web contract must be identified. Custom web rows are an
 additive injected-client integration, not an official Jellyfin plugin extension
-point. KefinTweaks is a useful behavioral reference, not a Jellyfin 10.11.11
-support authority; its own documentation describes 10.11.x as untested and
-unsupported. A source/build/browser-fixture result must not be reported as a
-real-server result.
+point. Updated reference plugins may inform compatibility research; verify
+each integration against the target Web build. A source/build/browser-fixture
+result must not be reported as a real-server result.
 
 Compatibility and packaging requirements
 ----------------------------------------
-- Build against Jellyfin.Controller and Jellyfin.Model 10.11.11 using net9.0.
+- Build against Jellyfin.Controller and Jellyfin.Model 12.4.0 using net10.0.
 - Keep the Dashboard page as an embedded resource registered by IHasWebPages.
 - Preserve the Home Screen Manager Noncommercial License 1.0.
 - Every repository manifest entry requires a real release ZIP whose version,

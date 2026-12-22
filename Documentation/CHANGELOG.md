@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.0.70] - 2026-12-22
+
+- Targets Jellyfin 12.4 using .NET 10 and Jellyfin.Controller / Jellyfin.Model 12.4.0. Preserves the plugin identity, saved configuration, section types, original dashboard controls, and section/card rendering.
+- Adapts the existing Home/Favorites/My List/custom-page tab controls to the visible Modern AppBar, retains their native event handlers, and returns them to their native owner when leaving Home. Uses the visible toolbar for uploaded logos and breadcrumbs.
+- Resolves current pages without selecting hidden cached views, adapts native library paging to React container replacement, and extends existing customization colors to Modern tabs, progress indicators, and drawer icons.
+- Retains the original Also Part of These Collections renderer and card styling while suppressing the duplicate native collection row only while that enhancement is enabled.
+- Preserves Marquee Message / Top Row / header ordering with Modern’s measured spacer, including persistent chrome, and restores native media-bar playback and optional custom fonts.
+- Aligns the browser asset version with the assembly version so the existing loader retrieves the updated client correctly.
+- Adds isolated Jellyfin 12.4 persistence/controller tests, original-render visual comparisons, and real server/browser checks with the finished Collection Manager and Media Tagging Manager builds, including restart and playback. Adds the 12.4 catalog package while retaining the 0.1.0.69 / 10.11.11 entry and existing release archives. Developer checkout paths are mapped to neutral paths in the distributed DLL.
+
 ## [0.1.0.67-test] - 2026-12-02
 
 - Requests section-card artwork at dimensions scaled for the browser’s pixel density, up to 3x, so collection Primary and Thumbnail images stay sharp on Home and custom pages. Preserves image selection, card sizing, quality, and lazy loading.

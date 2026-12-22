@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 from uuid import UUID
@@ -8,7 +9,7 @@ from uuid import UUID
 from playwright.sync_api import sync_playwright
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get("HSSM_TEST_SOURCE_ROOT", str(Path(__file__).resolve().parents[1])))
 CLIENT = ROOT / "Home Screen Sections Manager" / "Web" / "homeScreenClient.js"
 CLIENT_CSS = ROOT / "Home Screen Sections Manager" / "Web" / "homeScreenClient.css"
 MEDIA_BAR = ROOT / "Home Screen Sections Manager" / "Web" / "mediaBar.html"
@@ -437,6 +438,12 @@ def run() -> None:
         assert "drop-shadow" in rank_geometry["filter"] and "rgba(18, 52, 86, 0.55)" in rank_geometry["filter"], rank_geometry
         title_year_alignment = page.locator("#homeTab [data-hssm-section-id='manager-home-top'] .hssm-client-card").first.evaluate("card => { const title=card.querySelector('.hssm-card-title'), year=card.querySelector('.hssm-card-year'); return {title:title.getBoundingClientRect().left,year:year.getBoundingClientRect().left}; }")
         assert abs(title_year_alignment["title"] - title_year_alignment["year"]) < 1, title_year_alignment
+        if os.environ.get("HSSM_VISUAL_OUTPUT"):
+            output = Path(os.environ["HSSM_VISUAL_OUTPUT"])
+            output.mkdir(parents=True, exist_ok=True)
+            for name, section in [("regular-row", "manager-home-test"), ("ranked-row", "manager-home-top")]:
+                node = page.locator('#homeTab [data-hssm-section-id="' + section + '"]')
+                node.screenshot(path=str(output / (name + '.png')), animations='disabled')
         assert page.locator("#homeTab [data-hssm-section-id^='manager-movies-']").count() == 0
         page.wait_for_selector(".hssm-my-list-tab")
         page.wait_for_selector(".hssm-custom-page-tab[data-hssm-page-id='manager-page-movies']")

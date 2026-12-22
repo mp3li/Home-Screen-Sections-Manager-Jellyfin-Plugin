@@ -7,6 +7,35 @@
     display: none !important;
 }
 
+.hssm-native-collections-hidden {
+    display: none !important;
+}
+
+/* Jellyfin 12's Modern AppBar owns its measured height and content spacer. */
+.MuiAppBar-root > .headerTabs.hssm-modern-home-tabs:not(.hide) {
+    align-self: center !important;
+    display: flex;
+    justify-content: center;
+    margin: 0 !important;
+    max-width: 100%;
+    padding: .25em 1em .5em;
+    position: relative;
+    width: 100%;
+}
+
+.hssm-modern-home-tabs > [is="emby-tabs"] {
+    max-width: 100%;
+}
+
+.MuiToolbar-root .hssm-native-home-hidden {
+    display: none !important;
+}
+
+.MuiToolbar-root > .hssm-breadcrumbs-wrapper {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
 .headerTabs.hssm-page-tabs-overflow-shell {
     align-items: center;
     display: flex;
@@ -638,7 +667,8 @@ body.hssm-section-listing-open {
     }
 }
 
-.skinHeader.hssm-top-row-host {
+.skinHeader.hssm-top-row-host,
+.MuiAppBar-root.hssm-top-row-host {
     background: transparent !important;
     box-sizing: border-box;
     padding-top: 0 !important;

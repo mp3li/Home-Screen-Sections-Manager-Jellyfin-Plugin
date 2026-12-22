@@ -3,11 +3,20 @@
     "guid": "7948ef78-238c-4a8b-be2b-3ab473e50a1b",
     "name": "Home Screen Manager",
     "description": "TEST BUILD \u2014 Designs, orders, and renders hybrid Jellyfin/Abyss home sections using manual media, collections, metadata tags, and libraries.",
-    "overview": "TEST BUILD \u2014 Home Screen Manager creation, ordering, rendering, and Abyss customization for Jellyfin 10.11.11.",
+    "overview": "TEST BUILD \u2014 Home Screen Manager creation, ordering, rendering, and Abyss customization for Jellyfin 12.4 (Modern); older 10.11.11 build retained.",
     "owner": "mp3li",
     "category": "General",
     "imageUrl": "https://raw.githubusercontent.com/mp3li/Home-Screen-Sections-Manager-Jellyfin-Plugin/main/Assets/Branding/home-screen-sections-manager-plugin-photo.png",
     "versions": [
+      {
+        "version": "0.1.0.70",
+        "changelog": "Jellyfin 12.4 / .NET 10 compatibility with the original plugin renderers, settings, and features retained. Adapts Modern tabs, logos, breadcrumbs, Top Rows, marquee messages, infinite scrolling, customization, and native media-bar playback. Verified with Collection Manager 0.1.0.83 and Media Tagging Manager 1.0.0.6: 100 isolated combined checks, including restart and playback.",
+        "targetAbi": "12.4.0.0",
+        "framework": "net10.0",
+        "sourceUrl": "https://raw.githubusercontent.com/mp3li/Home-Screen-Sections-Manager-Jellyfin-Plugin/main/Test%20Releases/0.1.0.70-test/Jellyfin.Plugin.HomeScreenSectionsManager_0.1.0.70-test.zip",
+        "checksum": "226d33a82987da78236a918810850799",
+        "timestamp": "2026-12-22T23:40:31Z"
+      },
       {
         "version": "0.1.0.69",
         "changelog": "Keeps the last known Jellyfin Home section mapping when preferences fail or an early refresh runs, preventing native Home rows from moving to the end in the reproduced case. Saved section order and media-bar settings are unchanged.",

@@ -3284,19 +3284,22 @@
                 const stylesheetUrl = safeCssValue(fontUrl.value);
                 const family = safeCssValue(fontFamily.value);
                 if (stylesheetUrl) lines.push("@import url('" + stylesheetUrl + "');");
-                lines.push('', ':root {', '    --abyss-accent: ' + hexToRgb(accent.value) + ';', '    --abyss-radius: ' + Math.max(0, Math.min(64, Number(radius.value) || 0)) + 'px;', '    --abyss-indicator: ' + hexToRgb(indicator.value) + ';', '}');
+                lines.push('', ':root {', '    --abyss-accent: ' + hexToRgb(accent.value) + ';', '    --abyss-accent-channel: ' + hexToRgb(accent.value).replace(/,/g, ' ') + ';', '    --abyss-radius: ' + Math.max(0, Math.min(64, Number(radius.value) || 0)) + 'px;', '    --abyss-indicator: ' + hexToRgb(indicator.value) + ';', '}');
                 const headerPaint = paint(colorControls.HeaderTabs), playPaint = paint(colorControls.PlayButton), progressPaint = paint(colorControls.Progress), sidebarPaint = paint(colorControls.SidebarIcon), heartPaint = paint(colorControls.MyListHeart);
-                lines.push('', '.headerTabs.sectionTabs .emby-tab-button-active { background: ' + headerPaint + ' !important; }');
-                lines.push('.headerTabs.sectionTabs .emby-tab-button-active:not(:hover) { color: ' + selectedHeaderTabTextColor.value + ' !important; }');
+                lines.push('', '.headerTabs.sectionTabs .emby-tab-button-active, header.MuiAppBar-root .MuiTab-root.Mui-selected { background: ' + headerPaint + ' !important; }');
+                lines.push('.headerTabs.sectionTabs .emby-tab-button-active:not(:hover), header.MuiAppBar-root .MuiTab-root.Mui-selected:not(:hover) { color: ' + selectedHeaderTabTextColor.value + ' !important; }');
                 lines.push('.btnPlay, .btnPlayOrResume, [data-action="play"], [data-action="resume"], .cardOverlayFab-primary, .hssm-media-bar-play { background: ' + playPaint + ' !important; }');
-                lines.push('.itemProgressBarForeground, .playbackProgress > div, #videoOsdPage .sliderMarker.watched, .mdl-slider-background-lower { background: ' + progressPaint + ' !important; }');
-                lines.push('.navMenuOptionIcon, .navMenuOption:hover .navMenuOptionIcon { background: ' + sidebarPaint + ' !important; background-clip: border-box !important; -webkit-background-clip: border-box !important; -webkit-text-fill-color: ' + accent.value + ' !important; color: ' + accent.value + ' !important; }');
+                lines.push('.itemProgressBarForeground, .playbackProgress > div, #videoOsdPage .sliderMarker.watched, .mdl-slider-background-lower, .MuiLinearProgress-bar, #videoOsdPage .MuiSlider-track { background: ' + progressPaint + ' !important; }');
+                lines.push('.navMenuOptionIcon, .navMenuOption:hover .navMenuOptionIcon, .MuiDrawer-paper .MuiListItemIcon-root { background: ' + sidebarPaint + ' !important; background-clip: border-box !important; -webkit-background-clip: border-box !important; -webkit-text-fill-color: ' + accent.value + ' !important; color: ' + accent.value + ' !important; }');
                 if (colorControls.MyListHeart.mode.value === 'solid') {
                     lines.push('.hssm-my-list-button .material-icons { color: ' + colorControls.MyListHeart.one.value + ' !important; }');
                 } else {
                     lines.push('.hssm-my-list-button .material-icons { background: ' + heartPaint + ' !important; background-clip: text !important; -webkit-background-clip: text !important; -webkit-text-fill-color: transparent !important; color: transparent !important; }');
                 }
-                if (family) lines.push('', 'body {', '    font-family: "' + family.replace(/"/g, '') + '", sans-serif;', '    font-optical-sizing: auto;', '    font-style: normal;', '    font-variation-settings: "GRAD" 0;', '}');
+                if (family) {
+                    lines.push('', 'body {', '    font-family: "' + family.replace(/"/g, '') + '", sans-serif;', '    font-optical-sizing: auto;', '    font-style: normal;', '    font-variation-settings: "GRAD" 0;', '}');
+                    lines.push('', '.MuiToolbar-root, .MuiTypography-root, .MuiButton-root, .MuiInputBase-root {', '    font-family: "' + family.replace(/"/g, '') + '", sans-serif !important;', '}');
+                }
                 return lines.join('\n');
             }
 
